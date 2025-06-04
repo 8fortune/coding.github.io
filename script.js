@@ -1,5 +1,5 @@
-// script.js (한국어화, 통합 차트, 입력 값 저장/불러오기 기능)
-document.addEventListener('DOMContentLoaded', () => { // DOM 내용 로드 완료 시 실행
+// script.js (한국어화, 통합 차트, 입력 값 저장/불러오기, 파일 저장/불러오기, 차트 줌/팬 기능)
+document.addEventListener('DOMContentLoaded', () => {
     const calculateButton = document.getElementById('calculate-button');
     if (calculateButton) {
         calculateButton.addEventListener('click', () => {
@@ -12,31 +12,31 @@ document.addEventListener('DOMContentLoaded', () => { // DOM 내용 로드 완�
 
     let combinedChartInstance = null;
 
-    function updateValidationFeedback(element, isValid) { /* 이전과 동일 */
+    function updateValidationFeedback(element, isValid) {
         if (isValid) { element.classList.remove('border-red-500'); if (!element.classList.contains('border-gray-300')) element.classList.add('border-gray-300'); }
         else { element.classList.remove('border-gray-300'); element.classList.add('border-red-500'); }
     }
-    function validateNumericInput(element, minValue = -Infinity, maxValue = Infinity, allowEmpty = false) { /* 이전과 동일 */
+    function validateNumericInput(element, minValue = -Infinity, maxValue = Infinity, allowEmpty = false) {
         if (allowEmpty && element.value.trim() === "") { updateValidationFeedback(element, true); return true; }
         const value = parseFloat(element.value);
         const isValid = !isNaN(value) && isFinite(value) && value >= minValue && value <= maxValue;
         updateValidationFeedback(element, isValid); return isValid;
     }
-    function validateGearRatiosInput(element, allowEmpty = false) { /* 이전과 동일 */
+    function validateGearRatiosInput(element, allowEmpty = false) {
         if (allowEmpty && element.value.trim() === "") { updateValidationFeedback(element, true); return true; }
         const parts = element.value.split(','); if (parts.some(part => part.trim() === "")) { updateValidationFeedback(element, false); return false; }
         const gears = parts.map(s => parseFloat(s.trim())).filter(n => !isNaN(n) && n > 0);
         const isValid = gears.length > 0 && gears.length === parts.length;
         updateValidationFeedback(element, isValid); return isValid;
     }
-    function validateTorqueCurveInput(elementId, showAlertsOnParseFail = false, allowEmpty = true) { /* 이전과 동일 */
+    function validateTorqueCurveInput(elementId, showAlertsOnParseFail = false, allowEmpty = true) {
         const textarea = document.getElementById(elementId); if (!textarea) return true;
         const dataString = textarea.value; if (allowEmpty && dataString.trim() === "") { updateValidationFeedback(textarea, true); return true; }
         const curve = parseTorqueCurve(dataString, showAlertsOnParseFail);
         const isValid = curve.length > 0; updateValidationFeedback(textarea, isValid); return isValid;
     }
 
-    const numericFieldsToValidateConfig = [ /* 이전과 동일 */
+    const numericFieldsToValidateConfig = [
         { id: 'vehicle-mass', min: 1, name: '차량 질량' }, { id: 'tireRadius', min: 0.1, max: 1, name: '타이어 반경' },
         { id: 'drag-coefficient', min: 0, max: 2, name: '항력 계수' }, { id: 'frontal-area', min: 0.1, max: 5, name: '전면 면적' },
         { id: 'max-engine-power', min: 0, name: '최대 엔진 파워' }, { id: 'max-motor-power', min: 0, name: '최대 모터 파워' },
@@ -49,40 +49,7 @@ document.addEventListener('DOMContentLoaded', () => { // DOM 내용 로드 완�
         { id: 'maxBatteryDischargePowerKw', min: 0, name: '최대 배터리 방전 파워' }
     ];
 
-    // 폼 데이터 채우기 및 유효성 검사 공통 함수
-    function populateAndValidateForm(dataObject, isExample) {
-        for (const key in dataObject) {
-            const element = document.getElementById(key);
-            if (element) {
-                element.value = dataObject[key];
-                const fieldConfig = numericFieldsToValidateConfig.find(f => f.id === key);
-                // 예시 데이터의 빈 모터 토크 커브는 허용하지만, 사용자 저장 데이터의 빈 모터 토크 커브는 (값이 있었다면) 그대로 사용
-                const allowEmptyForField = (key === 'motor-torque-curve' && isExample && dataObject[key].trim() === "");
-
-                if (fieldConfig) {
-                    validateNumericInput(element, fieldConfig.min, fieldConfig.max, allowEmptyForField || !dataObject[key]);
-                } else if (key === 'gearRatios') {
-                    validateGearRatiosInput(element, allowEmptyForField || !dataObject[key]);
-                } else if (key === 'engine-torque-curve' || key === 'motor-torque-curve') {
-                    validateTorqueCurveInput(key, false, allowEmptyForField || !dataObject[key]);
-                }
-            } else {
-                console.warn(`[데이터 채우기] ID '${key}'에 해당하는 DOM 요소를 찾을 수 없습니다.`);
-            }
-        }
-        // 차트 및 결과 초기화
-        if (combinedChartInstance) { combinedChartInstance.destroy(); combinedChartInstance = null; }
-        document.getElementById('max-speed').textContent = 'N/A';
-        document.getElementById('acceleration-time').textContent = 'N/A';
-        const timeTo400mEl = document.getElementById('time-to-400m'); if(timeTo400mEl) timeTo400mEl.textContent = 'N/A';
-        const time80To120El = document.getElementById('time-80-120'); if(time80To120El) time80To120El.textContent = 'N/A';
-        const engineTopSpeedEl = document.getElementById('engine-only-top-speed'); if(engineTopSpeedEl) engineTopSpeedEl.textContent = 'N/A';
-        document.getElementById('fuel-consumption').textContent = 'N/A';
-        document.getElementById('electric-range').textContent = 'N/A';
-    }
-
-
-    numericFieldsToValidateConfig.forEach(field => { /* 이전과 동일한 리스너 연결 */
+    numericFieldsToValidateConfig.forEach(field => {
         const el = document.getElementById(field.id);
         if (el) { el.addEventListener('input', () => validateNumericInput(el, field.min, field.max, false)); if (el.value.trim() !== '') validateNumericInput(el, field.min, field.max, false);
         } else { console.warn(`유효성 검사 설정: ID '${field.id}'에 해당하는 요소를 찾을 수 없습니다.`); }
@@ -103,14 +70,17 @@ document.addEventListener('DOMContentLoaded', () => { // DOM 내용 로드 완�
     const saveInputsBtn = document.getElementById('saveInputsBtn');
     if (saveInputsBtn) saveInputsBtn.addEventListener('click', saveInputsHandler);
 
-    // "입력 값 불러오기" 버튼 이벤트 리스너 추가
     const loadInputsBtn = document.getElementById('loadInputsBtn');
-    if (loadInputsBtn) {
-        loadInputsBtn.addEventListener('click', loadInputsHandler);
-    }
+    if (loadInputsBtn) loadInputsBtn.addEventListener('click', loadInputsHandler);
+
+    const exportInputsBtn = document.getElementById('exportInputsBtn');
+    if (exportInputsBtn) exportInputsBtn.addEventListener('click', exportInputsHandler);
+
+    const fileInput = document.getElementById('fileInput');
+    if (fileInput) fileInput.addEventListener('change', importInputsHandler);
     // --- DOMContentLoaded 리스너 종료 ---
 
-    const exampleData = { /* 이전과 동일한 예시 데이터 */
+    const exampleData = {
         'vehicle-mass': 1650, 'tireRadius': 0.32, 'drag-coefficient': 0.28, 'frontal-area': 2.3,
         'max-engine-power': 140, 'max-motor-power': 85, 'battery-capacity': 12, 'initial-battery-charge': 75,
         'road-gradient': 0, 'rollingResistanceCoefficient': 0.009, 'gearRatios': "3.8,2.2,1.5,1.1,0.85",
@@ -121,108 +91,142 @@ document.addEventListener('DOMContentLoaded', () => { // DOM 내용 로드 완�
         'motor-torque-curve': `0,250\n500,250\n1000,245\n1500,240\n2000,230\n3000,220\n4000,210\n5000,200\n6000,185\n8000,160\n10000,140\n12000,120\n14000,100\n16000,80`
     };
 
-    function loadExampleData() {
-        // 예시 데이터 자체 개발용 검사 로직 (이전과 동일)
-        for (const config of numericFieldsToValidateConfig) { /* ... */ }
-        const exampleGearParts = exampleData['gearRatios'].split(','); /* ... */
+    function populateAndValidateForm(dataObject, isExample) {
+        for (const key in dataObject) {
+            const element = document.getElementById(key);
+            if (element) {
+                element.value = dataObject[key];
+                const fieldConfig = numericFieldsToValidateConfig.find(f => f.id === key);
+                const allowEmptyForThisField = (key === 'motor-torque-curve' && isExample && (!dataObject[key] || dataObject[key].trim() === ""));
+                if (fieldConfig) validateNumericInput(element, fieldConfig.min, fieldConfig.max, allowEmptyForThisField || (!element.value && !isExample) );
+                else if (key === 'gearRatios') validateGearRatiosInput(element, allowEmptyForThisField || (!element.value && !isExample));
+                else if (key === 'engine-torque-curve' || key === 'motor-torque-curve') validateTorqueCurveInput(key, false, allowEmptyForThisField || (!element.value && !isExample && key === 'motor-torque-curve') );
+            } else { console.warn(`[데이터 채우기] ID '${key}'에 해당하는 DOM 요소를 찾을 수 없습니다.`); }
+        }
+        if (combinedChartInstance) { combinedChartInstance.destroy(); combinedChartInstance = null; }
+        document.getElementById('max-speed').textContent = 'N/A';
+        document.getElementById('acceleration-time').textContent = 'N/A';
+        const timeTo400mEl = document.getElementById('time-to-400m'); if(timeTo400mEl) timeTo400mEl.textContent = 'N/A';
+        const time80To120El = document.getElementById('time-80-120'); if(time80To120El) time80To120El.textContent = 'N/A';
+        const engineTopSpeedEl = document.getElementById('engine-only-top-speed'); if(engineTopSpeedEl) engineTopSpeedEl.textContent = 'N/A';
+        document.getElementById('electric-range').textContent = 'N/A';
+    }
 
-        populateAndValidateForm(exampleData, true); // isExample = true
+    function loadExampleData() {
+        for (const config of numericFieldsToValidateConfig) { if (exampleData.hasOwnProperty(config.id)) { const value = exampleData[config.id]; if (typeof value !== 'number' || value < (config.min || -Infinity) || value > (config.max || Infinity)) { console.error(`${config.name || config.id}에 대한 예시 데이터(${value})가 정의된 범위[${config.min}-${config.max}]를 벗어났습니다. exampleData를 수정해주세요.`);}}}
+        const exampleGearParts = exampleData['gearRatios'].split(','); if (exampleGearParts.some(part => isNaN(parseFloat(part.trim())) || parseFloat(part.trim()) <= 0)) { console.error(`기어비 예시 데이터("${exampleData['gearRatios']}")에 유효하지 않은 항목이 포함되어 있습니다. exampleData를 수정해주세요.`);}
+        populateAndValidateForm(exampleData, true);
         alert("예시 값을 성공적으로 불러왔습니다. 필요에 따라 값을 조정한 후 '성능 계산' 버튼을 클릭하세요.");
     }
 
-    function saveInputsHandler() { /* 이전과 동일 */
-        const currentInputs = {};
-        const inputFieldIds = Object.keys(exampleData);
-        inputFieldIds.forEach(id => {
-            const element = document.getElementById(id);
-            if (element) currentInputs[id] = element.value;
-            else console.warn(`[입력 값 저장] ID '${id}'에 해당하는 요소를 찾을 수 없습니다.`);
-        });
-        try {
-            localStorage.setItem('hybridVehicleParams', JSON.stringify(currentInputs));
-            alert('입력 값을 브라우저에 저장했습니다.');
-        } catch (e) {
-            console.error('[입력 값 저장] 실패:', e);
-            alert('입력 값을 저장하는 데 실패했습니다. 브라우저의 로컬 스토리지 사용 설정을 확인해주세요 (예: 용량 초과 또는 비활성화).');
-        }
+    function saveInputsHandler() {
+        const currentInputs = {}; const inputFieldIds = Object.keys(exampleData);
+        inputFieldIds.forEach(id => { const element = document.getElementById(id); if (element) currentInputs[id] = element.value; else console.warn(`[입력 값 저장] ID '${id}'에 해당하는 요소를 찾을 수 없습니다.`); });
+        try { localStorage.setItem('hybridVehicleParams', JSON.stringify(currentInputs)); alert('입력 값을 브라우저에 저장했습니다.');
+        } catch (e) { console.error('[입력 값 저장] 실패:', e); alert('입력 값을 저장하는 데 실패했습니다. 브라우저의 로컬 스토리지 사용 설정을 확인해주세요 (예: 용량 초과 또는 비활성화).');}
     }
 
-    // 입력 값 불러오기 핸들러 함수
     function loadInputsHandler() {
-        const savedParamsString = localStorage.getItem('hybridVehicleParams');
-        if (!savedParamsString) {
-            alert('저장된 입력 값이 없습니다.');
-            return;
-        }
-        let savedParams;
-        try {
-            savedParams = JSON.parse(savedParamsString);
-        } catch (e) {
-            console.error('[입력 값 불러오기] JSON 파싱 실패:', e);
-            alert('저장된 입력 값을 불러오는 데 실패했습니다. 데이터 형식이 올바르지 않을 수 있습니다.');
-            return;
-        }
-
-        populateAndValidateForm(savedParams, false); // isExample = false
-        alert('저장된 입력 값을 성공적으로 불러왔습니다.');
+        const fileInputElement = document.getElementById('fileInput');
+        if (fileInputElement) fileInputElement.click();
+        else { console.error("파일 입력 요소를 찾을 수 없습니다."); alert("파일 입력 기능을 초기화하는 데 문제가 발생했습니다.");}
     }
 
-    function parseTorqueCurve(dataString, showAlerts = true) { /* 이전과 동일 */
-        if (!dataString) return [];
-        const lines = dataString.trim().split('\n'); const curve = [];
+    function importInputsHandler(event) {
+        const file = event.target.files[0]; if (!file) return;
+        if (file.type !== 'application/json') { alert('JSON 파일만 선택해주세요. (.json)'); event.target.value = null; return; }
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            const fileContent = e.target.result; let jsonData;
+            try { jsonData = JSON.parse(fileContent); }
+            catch (err) { console.error('[파일 불러오기] JSON 파싱 실패:', err); alert('파일 내용을 파싱하는 데 실패했습니다. 유효한 JSON 파일인지 확인해주세요.'); event.target.value = null; return; }
+            populateAndValidateForm(jsonData, false);
+            alert('파일에서 입력 값을 성공적으로 불러왔습니다.'); event.target.value = null;
+        };
+        reader.onerror = function() { console.error('[파일 불러오기] 파일 읽기 실패:', reader.error); alert('파일을 읽는 중 오류가 발생했습니다.'); event.target.value = null; };
+        reader.readAsText(file);
+    }
+
+    function exportInputsHandler() {
+        const currentInputs = {}; const inputFieldIds = Object.keys(exampleData);
+        inputFieldIds.forEach(id => { const element = document.getElementById(id); if (element) currentInputs[id] = element.value; else console.warn(`[파일로 저장] ID '${id}'에 해당하는 DOM 요소를 찾을 수 없습니다.`); });
+        try {
+            const jsonData = JSON.stringify(currentInputs, null, 2);
+            const blob = new Blob([jsonData], { type: 'application/json' });
+            const url = URL.createObjectURL(blob); const a = document.createElement('a');
+            a.href = url; a.download = 'hybrid_params.json';
+            document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
+            alert('입력 값을 파일로 저장했습니다 (hybrid_params.json).');
+        } catch (e) { console.error('[파일로 저장] JSON 생성 또는 다운로드 실패:', e); alert('입력 값을 파일로 저장하는 데 실패했습니다.');}
+    }
+
+    function parseTorqueCurve(dataString, showAlerts = true) {
+        if (!dataString) return []; const lines = dataString.trim().split('\n'); const curve = [];
         const headerKeywords = ['rpm', 'torque', 'speed', 'value', '속도', '토크'];
-        for (const line of lines) {
-            const trimmedLine = line.trim(); if (!trimmedLine) continue;
+        for (const line of lines) { const trimmedLine = line.trim(); if (!trimmedLine) continue;
             let parts = trimmedLine.split(','); if (parts.length < 2) parts = trimmedLine.split(/\s+/);
-            if (parts.length === 2) {
-                const firstPart = parts[0].toLowerCase();
-                if (headerKeywords.some(keyword => firstPart.includes(keyword)) || isNaN(parseFloat(parts[0]))) {
-                    console.log(`헤더 또는 유효하지 않은 줄 건너뜀: "${line}"`); continue;
-                }
+            if (parts.length === 2) { const firstPart = parts[0].toLowerCase();
+                if (headerKeywords.some(keyword => firstPart.includes(keyword)) || isNaN(parseFloat(parts[0]))) { console.log(`헤더 또는 유효하지 않은 줄 건너뜀: "${line}"`); continue; }
                 const rpm = parseFloat(parts[0]); const torque = parseFloat(parts[1]);
                 if (!isNaN(rpm) && !isNaN(torque)) curve.push({ rpm, torque });
                 else console.warn(`파싱 불가 라인: "${line}". 숫자 두 개가 필요합니다.`);
             } else console.warn(`예상치 못한 형식의 라인 건너뜀: "${line}"`);
         }
-        if (curve.length === 0 && showAlerts && dataString.trim() !== "")
-            alert(`토크 커브 입력에서 유효한 데이터 포인트를 파싱할 수 없습니다. 데이터 시작: "${dataString.substring(0,100)}...". 형식을 확인해주세요 ('RPM,토크' 또는 탭/공백 구분, 한 줄에 한 항목).`);
+        if (curve.length === 0 && showAlerts && dataString.trim() !== "") alert(`토크 커브 입력에서 유효한 데이터 포인트를 파싱할 수 없습니다. 데이터 시작: "${dataString.substring(0,100)}...". 형식을 확인해주세요 ('RPM,토크' 또는 탭/공백 구분, 한 줄에 한 항목).`);
         curve.sort((a, b) => a.rpm - b.rpm); return curve;
     }
 
-    function getTorque(targetRpm, torqueCurve) { /* 이전과 동일 */
+    function getTorque(targetRpm, torqueCurve) {
         if (!torqueCurve || torqueCurve.length === 0) return 0;
         if (targetRpm <= torqueCurve[0].rpm) return torqueCurve[0].torque;
         if (targetRpm >= torqueCurve[torqueCurve.length - 1].rpm) return torqueCurve[torqueCurve.length - 1].torque;
         let lowerPoint = torqueCurve[0], upperPoint = torqueCurve[torqueCurve.length - 1];
-        for (let i = 0; i < torqueCurve.length - 1; i++) {
-            if (targetRpm >= torqueCurve[i].rpm && targetRpm <= torqueCurve[i + 1].rpm) {
-                lowerPoint = torqueCurve[i]; upperPoint = torqueCurve[i + 1]; break;
-            }
-        }
+        for (let i = 0; i < torqueCurve.length - 1; i++) { if (targetRpm >= torqueCurve[i].rpm && targetRpm <= torqueCurve[i + 1].rpm) { lowerPoint = torqueCurve[i]; upperPoint = torqueCurve[i + 1]; break;}}
         const rpmRange = upperPoint.rpm - lowerPoint.rpm; if (rpmRange === 0) return lowerPoint.torque;
-        const torqueRange = upperPoint.torque - lowerPoint.torque;
-        return lowerPoint.torque + (torqueRange * (targetRpm - lowerPoint.rpm) / rpmRange);
+        const torqueRange = upperPoint.torque - lowerPoint.torque; return lowerPoint.torque + (torqueRange * (targetRpm - lowerPoint.rpm) / rpmRange);
     }
 
-    function initOrUpdateCharts(simulationData) { /* 이전과 동일 (통합 차트 로직) */
+    function initOrUpdateCharts(simulationData) {
         if (!simulationData || !simulationData.time || !simulationData.speed || !simulationData.acceleration || !simulationData.engineRpm) {
             console.warn("차트 데이터가 불완전합니다. 차트 업데이트를 건너뜁니다."); return;
         }
-        const gValue = 9.81; const accelerationGData = simulationData.acceleration.map(a => a / gValue);
+        const gValue = 9.81;
+        const accelerationGData = simulationData.acceleration.map(a => parseFloat((a / gValue).toFixed(2)));
         const chartCanvas = document.getElementById('performanceChart');
         if (!chartCanvas) { console.error("성능 차트 Canvas 요소를 찾을 수 없습니다 ('performanceChart'). HTML을 확인해주세요."); return; }
         const ctx = chartCanvas.getContext('2d'); if (combinedChartInstance) combinedChartInstance.destroy();
+
         combinedChartInstance = new Chart(ctx, {
-            type: 'line', data: { labels: simulationData.time, datasets: [
-                    { label: '차속 (km/h)', data: simulationData.speed, borderColor: 'rgba(54, 162, 235, 1)', yAxisID: 'yLeft', tension: 0.1, pointRadius: 0 },
-                    { label: '엔진 RPM', data: simulationData.engineRpm, borderColor: 'rgba(255, 99, 132, 1)', yAxisID: 'yRight', tension: 0.1, pointRadius: 0 },
-                    { label: '가속도 (g)', data: accelerationGData, borderColor: 'rgba(75, 192, 192, 1)', yAxisID: 'yRight', tension: 0.1, pointRadius: 0, borderDash: [5, 5] }
+            type: 'line',
+            data: { labels: simulationData.time, datasets: [
+                    { label: '차속 (km/h)', data: simulationData.speed, borderColor: 'rgba(54, 162, 235, 1)', yAxisID: 'yLeftSpeed', tension: 0.1, pointRadius: 0 },
+                    { label: '엔진 RPM', data: simulationData.engineRpm, borderColor: 'rgba(255, 99, 132, 1)', yAxisID: 'yRightRpm', tension: 0.1, pointRadius: 0 },
+                    { label: '가속도 (g)', data: accelerationGData, borderColor: 'rgba(75, 192, 192, 1)', yAxisID: 'yRightAccel', tension: 0.1, pointRadius: 0, borderDash: [5, 5] }
                 ]},
-            options: { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
-                plugins: { tooltip: { callbacks: { label: function(context) { let label = context.dataset.label || ''; if (label) label += ': '; if (context.parsed.y !== null) { if (context.dataset.label === '가속도 (g)') label += context.parsed.y.toFixed(2); else label += context.parsed.y.toFixed(0); } return label;}}}, legend: { position: 'top' }},
-                scales: { x: { title: { display: true, text: '시간 (초)' }, ticks: { callback: (v, i, vals) => (i % Math.max(1, Math.floor(simulationData.time.length / 20)) === 0) ? simulationData.time[i].toFixed(1) : '', maxRotation:0, autoSkip:false }},
-                    yLeft: { type: 'linear', position: 'left', title: { display: true, text: '차속 (km/h)' }, beginAtZero: true },
-                    yRight: { type: 'linear', position: 'right', title: { display: true, text: '엔진 RPM / 가속도 (g)' }, beginAtZero: false, grid: { drawOnChartArea: false }}
+            options: {
+                responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
+                plugins: {
+                    tooltip: { callbacks: { label: function(context) { let label = context.dataset.label || ''; if (label) label += ': '; if (context.parsed.y !== null) { if (context.dataset.label === '가속도 (g)') label += context.parsed.y.toFixed(2); else label += context.parsed.y.toFixed(0); } return label;}}},
+                    legend: { position: 'top' },
+                    zoom: { // chartjs-plugin-zoom 설정
+                        pan: {
+                            enabled: true,
+                            mode: 'x',      // X축으로만 이동
+                            threshold: 5,   // 이동 시작 임계값
+                        },
+                        zoom: {
+                            wheel: { enabled: true, mode: 'x' }, // 마우스 휠 줌 (X축)
+                            drag: { enabled: true, mode: 'x', backgroundColor: 'rgba(0,123,255,0.25)' }, // 드래그 줌 (X축)
+                            pinch: { enabled: true, mode: 'x' }, // 핀치 줌 (X축)
+                            mode: 'x', // 기본 줌 모드 (X축)
+                        }
+                    }
+                },
+                scales: {
+                    x: { title: { display: true, text: '시간 (초)' }, ticks: { callback: (v, i, vals) => (i % Math.max(1, Math.floor(simulationData.time.length / 20)) === 0) ? simulationData.time[i].toFixed(1) : '', maxRotation:0, autoSkip:false }},
+                    yLeftSpeed: { type: 'linear', position: 'left', title: { display: true, text: '차속 (km/h)', color: 'rgba(54, 162, 235, 1)' }, ticks:{ color: 'rgba(54, 162, 235, 1)'}, beginAtZero: true, grid: { drawOnChartArea: true } },
+                    yRightRpm: { type: 'linear', position: 'right', title: { display: true, text: '엔진 RPM', color: 'rgba(255, 99, 132, 1)' }, ticks:{ color: 'rgba(255, 99, 132, 1)'}, beginAtZero: true, grid: { drawOnChartArea: false } },
+                    yRightAccel: { type: 'linear', position: 'right', title: { display: true, text: '가속도 (g)', color: 'rgba(75, 192, 192, 1)' }, ticks:{ color: 'rgba(75, 192, 192, 1)'}, beginAtZero: false, grid: { drawOnChartArea: false } }
                 }
             }
         });
@@ -270,41 +274,39 @@ document.addEventListener('DOMContentLoaded', () => { // DOM 내용 로드 완�
         return { timeTo100kph: achieved100kph ? timeTo100kph.toFixed(2) : "N/A", timeTo400m: achieved400m ? timeTo400m.toFixed(2) : "N/A", time80To120kph: achieved120kphAfter80 ? timeTo120kphFrom80.toFixed(2) : "N/A", maxSpeedKmh: (maxSpeedReached * 3.6).toFixed(1), timeData, speedDataKmh, accelData, engineRpmData };
     }
 
-    function calculatePerformance(engineTorqueCurveData, motorTorqueCurveData) { /* 이전과 동일 */
+    function calculatePerformance(engineTorqueCurveData, motorTorqueCurveData) {
         let allInputsValid = true;
         numericFieldsToValidateConfig.forEach(field => { const el = document.getElementById(field.id); if (el && !validateNumericInput(el, field.min, field.max, false)) { allInputsValid = false; console.warn(`계산 전 유효성 검사 실패 (숫자 필드): ${field.name || field.id}`);}});
         if (!validateGearRatiosInput(document.getElementById('gearRatios'), false)) { allInputsValid = false; console.warn("계산 전 유효성 검사 실패: gearRatios");}
         if (!validateTorqueCurveInput('engine-torque-curve', true, false)) { allInputsValid = false; console.warn("계산 전 유효성 검사 실패: engine-torque-curve");}
         const motorTorqueEl = document.getElementById('motor-torque-curve');
         if (motorTorqueEl.value.trim() !== "" && !validateTorqueCurveInput('motor-torque-curve', true, false)) { allInputsValid = false; console.warn("계산 전 유효성 검사 실패: motor-torque-curve (비어있지 않지만 유효하지 않음)");}
-        if (!allInputsValid) { alert("일부 입력값이 유효하지 않거나 누락되었습니다. 강조 표시된 필드를 수정한 후 다시 계산해주세요."); return { maxSpeed: "N/A", accelerationTime: "N/A", fuelConsumption: "N/A", electricRange: "N/A", timeTo400m: "N/A", time80To120kph: "N/A", engineOnlyTopSpeed: "N/A", graphData: null };}
+        if (!allInputsValid) { alert("일부 입력값이 유효하지 않거나 누락되었습니다. 강조 표시된 필드를 수정한 후 다시 계산해주세요."); return { maxSpeed: "N/A", accelerationTime: "N/A", electricRange: "N/A", timeTo400m: "N/A", time80To120kph: "N/A", engineOnlyTopSpeed: "N/A", graphData: null };}
         const simParams = {
             vehicleMass: parseFloat(document.getElementById('vehicle-mass').value), tireRadius: parseFloat(document.getElementById('tireRadius').value), dragCoefficient: parseFloat(document.getElementById('drag-coefficient').value), frontalArea: parseFloat(document.getElementById('frontal-area').value), maxEnginePowerKw: parseFloat(document.getElementById('max-engine-power').value), maxMotorPowerKw: parseFloat(document.getElementById('max-motor-power').value), batteryCapacityKwh: parseFloat(document.getElementById('battery-capacity').value), initialBatteryChargePercent: parseFloat(document.getElementById('initial-battery-charge').value), roadGradientPercent: parseFloat(document.getElementById('road-gradient').value), rollingResistanceCoefficient: parseFloat(document.getElementById('rollingResistanceCoefficient').value), gearRatios: (document.getElementById('gearRatios').value.split(',').map(s => parseFloat(s.trim())).filter(n => !isNaN(n) && n > 0)), finalDriveRatio: parseFloat(document.getElementById('finalDriveRatio').value), commonShiftRpmEngine: parseInt(document.getElementById('commonShiftRpmEngine').value), engineRedlineRpm: parseInt(document.getElementById('engineRedlineRpm').value), motorRedlineRpm: parseInt(document.getElementById('motorRedlineRpm').value), shiftTimeSeconds: parseFloat(document.getElementById('shiftTimeSeconds').value), additionalMass: parseFloat(document.getElementById('additionalMass').value), drivetrainEfficiency: (parseFloat(document.getElementById('drivetrainEfficiency').value)) / 100, maxTotalTorqueNm: parseFloat(document.getElementById('maxTotalTorqueNm').value), maxBatteryDischargePowerKw: parseFloat(document.getElementById('maxBatteryDischargePowerKw').value),
         };
-        if (simParams.commonShiftRpmEngine >= simParams.engineRedlineRpm) { alert("엔진 변속 RPM은 엔진 레드라인 RPM보다 작아야 합니다."); updateValidationFeedback(document.getElementById('commonShiftRpmEngine'), false); return { maxSpeed: "N/A", accelerationTime: "N/A", fuelConsumption: "N/A", electricRange: "N/A", timeTo400m: "N/A", time80To120kph: "N/A", engineOnlyTopSpeed: "N/A", graphData: null }; }
-        if (simParams.gearRatios.length === 0) { alert("기어비가 유효하지 않거나 사용할 수 있는 기어가 없습니다. 쉼표로 구분된 숫자를 입력해주세요 (예: 3.0,2.0,1.4)."); updateValidationFeedback(document.getElementById('gearRatios'), false); return { maxSpeed: "N/A", accelerationTime: "N/A", fuelConsumption: "N/A", electricRange: "N/A", timeTo400m: "N/A", time80To120kph: "N/A", engineOnlyTopSpeed: "N/A", graphData: null };}
-        if (!engineTorqueCurveData || engineTorqueCurveData.length === 0) { alert("엔진 토크 커브 데이터가 없거나 유효하지 않습니다. 시뮬레이션을 실행할 수 없습니다."); return { maxSpeed: "N/A", accelerationTime: "N/A", fuelConsumption: "N/A", electricRange: "N/A", timeTo400m: "N/A", time80To120kph: "N/A", engineOnlyTopSpeed: "N/A", graphData: null };}
+        if (simParams.commonShiftRpmEngine >= simParams.engineRedlineRpm) { alert("엔진 변속 RPM은 엔진 레드라인 RPM보다 작아야 합니다."); updateValidationFeedback(document.getElementById('commonShiftRpmEngine'), false); return { maxSpeed: "N/A", accelerationTime: "N/A", electricRange: "N/A", timeTo400m: "N/A", time80To120kph: "N/A", engineOnlyTopSpeed: "N/A", graphData: null }; }
+        if (simParams.gearRatios.length === 0) { alert("기어비가 유효하지 않거나 사용할 수 있는 기어가 없습니다. 쉼표로 구분된 숫자를 입력해주세요 (예: 3.0,2.0,1.4)."); updateValidationFeedback(document.getElementById('gearRatios'), false); return { maxSpeed: "N/A", accelerationTime: "N/A", electricRange: "N/A", timeTo400m: "N/A", time80To120kph: "N/A", engineOnlyTopSpeed: "N/A", graphData: null };}
+        if (!engineTorqueCurveData || engineTorqueCurveData.length === 0) { alert("엔진 토크 커브 데이터가 없거나 유효하지 않습니다. 시뮬레이션을 실행할 수 없습니다."); return { maxSpeed: "N/A", accelerationTime: "N/A", electricRange: "N/A", timeTo400m: "N/A", time80To120kph: "N/A", engineOnlyTopSpeed: "N/A", graphData: null };}
         if (!motorTorqueCurveData || motorTorqueCurveData.length === 0) { console.warn("모터 토크 커브가 비어있습니다. 하이브리드 모드 시뮬레이션은 모터 지원 없이 진행되거나, 엔진 단독 모드는 정상적으로 실행됩니다.");}
         const hybridResults = runSimulation(simParams, engineTorqueCurveData, motorTorqueCurveData, "hybrid");
         const engineOnlyTopSpeedResults = runSimulation(simParams, engineTorqueCurveData, [], "engine_only");
-        const fuelConsumption = simParams.maxEnginePowerKw > 0 ? (simParams.vehicleMass / 200 + Math.random() * 2).toFixed(1) : "N/A";
         const electricRange = simParams.batteryCapacityKwh > 0 && simParams.maxMotorPowerKw > 0 ? (simParams.batteryCapacityKwh * 5 + Math.random() * 10).toFixed(1) : "N/A";
         return {
             maxSpeed: hybridResults.maxSpeedKmh, accelerationTime: hybridResults.timeTo100kph,
             timeTo400m: hybridResults.timeTo400m, time80To120kph: hybridResults.time80To120kph,
             engineOnlyTopSpeed: engineOnlyTopSpeedResults.maxSpeedKmh,
-            fuelConsumption: fuelConsumption, electricRange: electricRange,
+            electricRange: electricRange,
             graphData: { time: hybridResults.timeData, speed: hybridResults.speedDataKmh, acceleration: hybridResults.accelData, engineRpm: hybridResults.engineRpmData }
         };
     }
 
-    function displayResults(results) { /* 이전과 동일 */
+    function displayResults(results) {
         document.getElementById('max-speed').textContent = results.maxSpeed ? results.maxSpeed + ' km/h (하이브리드)' : 'N/A';
         document.getElementById('acceleration-time').textContent = results.accelerationTime ? results.accelerationTime + ' 초 (0-100km/h)' : 'N/A';
         const timeTo400mEl = document.getElementById('time-to-400m'); if(timeTo400mEl) timeTo400mEl.textContent = results.timeTo400m ? results.timeTo400m + ' 초' : 'N/A';
         const time80To120El = document.getElementById('time-80-120'); if(time80To120El) time80To120El.textContent = results.time80To120kph ? results.time80To120kph + ' 초' : 'N/A';
         const engineTopSpeedEl = document.getElementById('engine-only-top-speed'); if(engineTopSpeedEl) engineTopSpeedEl.textContent = results.engineOnlyTopSpeed ? results.engineOnlyTopSpeed + ' km/h' : 'N/A';
-        document.getElementById('fuel-consumption').textContent = results.fuelConsumption + ' L/100km';
         document.getElementById('electric-range').textContent = results.electricRange + ' km';
         if (results.graphData) {
             console.log("그래프 데이터 사용 가능:", results.graphData);

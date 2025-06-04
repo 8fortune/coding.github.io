@@ -6,6 +6,7 @@
     <title>하이브리드 차량 성능 예측</title>
     <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-zoom@2.0.1/dist/chartjs-plugin-zoom.min.js"></script>
 </head>
 <body class="bg-gray-100">
     <div class="container mx-auto p-4">
@@ -154,17 +155,13 @@
                         <div id="time-80-120" class="mt-1 p-2 border border-gray-300 rounded-md bg-gray-50">N/A</div>
                     </div>
                     <div>
-                        <label class="block text-sm font-medium text-gray-700">연료 소비율 (L/100km):</label>
-                        <div id="fuel-consumption" class="mt-1 p-2 border border-gray-300 rounded-md bg-gray-50">N/A</div>
-                    </div>
-                    <div>
                         <label class="block text-sm font-medium text-gray-700">전기 주행 가능 거리 (km):</label>
                         <div id="electric-range" class="mt-1 p-2 border border-gray-300 rounded-md bg-gray-50">N/A</div>
                     </div>
                 </div>
                 <!-- Chart Placeholder -->
                 <div id="charts-container" class="mt-6">
-                    <div class="bg-white p-4 rounded-lg shadow">
+                    <div class="bg-white p-4 rounded-lg shadow" style="height: 600px;">
                         <canvas id="performanceChart"></canvas>
                     </div>
                 </div>
@@ -184,6 +181,13 @@
             <button id="loadInputsBtn" class="ml-4 bg-purple-500 hover:bg-purple-600 text-white font-bold py-3 px-6 rounded-lg shadow-md focus:outline-none focus:ring-2 focus:ring-purple-500 focus:ring-opacity-50" type="button">
                 입력 값 불러오기
             </button>
+            <button id="exportInputsBtn" class="ml-4 bg-teal-500 hover:bg-teal-600 text-white font-bold py-3 px-6 rounded-lg shadow-md focus:outline-none focus:ring-2 focus:ring-teal-500 focus:ring-opacity-50" type="button">
+                입력 값 파일로 저장
+            </button>
+            <button id="importInputsBtn" class="ml-4 bg-sky-500 hover:bg-sky-600 text-white font-bold py-3 px-6 rounded-lg shadow-md focus:outline-none focus:ring-2 focus:ring-sky-500 focus:ring-opacity-50" type="button">
+                파일에서 불러오기
+            </button>
+            <input type="file" id="fileInput" accept=".json" class="hidden">
         </div>
     </div>
     <script src="script.js"></script>
