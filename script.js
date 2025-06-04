@@ -1,4 +1,4 @@
-// script.js (한국어화, 통합 차트, 입출력 기능, 차트 줌/팬, 변속기 입력 토크 클리핑, 차트 Y축 재구성)
+// script.js (한국어화, 통합 차트, 입출력 기능, 차트 줌/팬, 변속기 입력 토크 클리핑, 가속도(g) 그래프 복원 완료)
 document.addEventListener('DOMContentLoaded', () => {
     const calculateButton = document.getElementById('calculate-button');
     if (calculateButton) {
@@ -185,14 +185,13 @@ document.addEventListener('DOMContentLoaded', () => {
         const torqueRange = upperPoint.torque - lowerPoint.torque; return lowerPoint.torque + (torqueRange * (targetRpm - lowerPoint.rpm) / rpmRange);
     }
 
-    // 차트 초기화 또는 업데이트 함수 (가속도(g) 제거, 변속기 입력 토크 전용 Y축)
+    // 차트 초기화 또는 업데이트 함수 (가속도(g) 그래프 복원)
     function initOrUpdateCharts(simulationData) {
         if (!simulationData || !simulationData.time || !simulationData.speed ||
-            !simulationData.engineRpm || !simulationData.inputTorqueToTransmission) { // 가속도 데이터 확인 제거, inputTorqueToTransmission 확인
+            !simulationData.engineRpm || !simulationData.inputTorqueToTransmission ||
+            !simulationData.accelerationG) { // accelerationG 데이터 확인 추가
             console.warn("차트 데이터가 불완전합니다. 차트 업데이트를 건너뜁니다."); return;
         }
-        // const gValue = 9.81; // 가속도(g) 변환 더 이상 필요 없음
-        // const accelerationGData = simulationData.acceleration.map(a => parseFloat((a / gValue).toFixed(2))); // 제거
 
         const chartCanvas = document.getElementById('performanceChart');
         if (!chartCanvas) { console.error("성능 차트 Canvas 요소를 찾을 수 없습니다 ('performanceChart'). HTML을 확인해주세요."); return; }
@@ -205,8 +204,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 datasets: [
                     { label: '차속 (km/h)', data: simulationData.speed, borderColor: 'rgba(54, 162, 235, 1)', yAxisID: 'yLeftSpeed', tension: 0.1, pointRadius: 0 },
                     { label: '엔진 RPM', data: simulationData.engineRpm, borderColor: 'rgba(255, 99, 132, 1)', yAxisID: 'yRightRpm', tension: 0.1, pointRadius: 0 },
-                    // 가속도(g) 데이터셋 제거
-                    { label: '변속기 입력 총 토크 (Nm)', data: simulationData.inputTorqueToTransmission, borderColor: 'rgba(153, 102, 255, 1)', yAxisID: 'yRightInputTorque', tension: 0.1, pointRadius: 0, borderDash: [2, 2] } // yAxisID 변경
+                    { label: '변속기 입력 총 토크 (Nm)', data: simulationData.inputTorqueToTransmission, borderColor: 'rgba(153, 102, 255, 1)', yAxisID: 'yRightInputTorque', tension: 0.1, pointRadius: 0, borderDash: [2, 2] },
+                    { label: '가속도 (g)', data: simulationData.accelerationG, borderColor: 'rgba(75, 192, 192, 1)', yAxisID: 'yRightAccelG', tension: 0.1, pointRadius: 0, borderDash: [5, 5] }
                 ]
             },
             options: {
@@ -218,8 +217,8 @@ document.addEventListener('DOMContentLoaded', () => {
                                 let label = context.dataset.label || '';
                                 if (label) label += ': ';
                                 if (context.parsed.y !== null) {
-                                    // 가속도(g) 관련 포맷팅 제거
-                                    if (context.dataset.label === '변속기 입력 총 토크 (Nm)') label += context.parsed.y.toFixed(1) + ' Nm';
+                                    if (context.dataset.label === '가속도 (g)') label += context.parsed.y.toFixed(2);
+                                    else if (context.dataset.label === '변속기 입력 총 토크 (Nm)') label += context.parsed.y.toFixed(1) + ' Nm';
                                     else label += Math.round(context.parsed.y);
                                 }
                                 return label;
@@ -232,16 +231,16 @@ document.addEventListener('DOMContentLoaded', () => {
                 scales: {
                     x: { title: { display: true, text: '시간 (초)' }, ticks: { callback: (v, i, vals) => (i % Math.max(1, Math.floor(simulationData.time.length / 20)) === 0) ? simulationData.time[i].toFixed(1) : '', maxRotation:0, autoSkip:false }},
                     yLeftSpeed: { type: 'linear', position: 'left', title: { display: true, text: '차속 (km/h)', color: 'rgba(54, 162, 235, 1)' }, ticks:{ color: 'rgba(54, 162, 235, 1)'}, beginAtZero: true, grid: { drawOnChartArea: true } },
-                    yRightRpm: { type: 'linear', position: 'right', title: { display: true, text: '엔진 RPM', color: 'rgba(255, 99, 132, 1)' }, ticks:{ color: 'rgba(255, 99, 132, 1)'}, beginAtZero: true, grid: { drawOnChartArea: false } }, // 축 제목 복원
-                    yRightInputTorque: { // 새로운 Y축 (변속기 입력 총 토크용)
+                    yRightRpm: { type: 'linear', position: 'right', title: { display: true, text: '엔진 RPM', color: 'rgba(255, 99, 132, 1)' }, ticks:{ color: 'rgba(255, 99, 132, 1)'}, beginAtZero: true, grid: { drawOnChartArea: false } },
+                    yRightInputTorque: { type: 'linear', position: 'right', title: { display: true, text: '변속기 입력 총 토크 (Nm)', color: 'rgba(153, 102, 255, 1)' }, ticks:{ color: 'rgba(153, 102, 255, 1)'}, beginAtZero: true, grid: { drawOnChartArea: false } },
+                    yRightAccelG: { // 가속도(g)를 위한 새로운 Y축
                         type: 'linear',
                         position: 'right',
-                        title: { display: true, text: '변속기 입력 총 토크 (Nm)', color: 'rgba(153, 102, 255, 1)' },
-                        ticks:{ color: 'rgba(153, 102, 255, 1)'},
-                        beginAtZero: true, // 토크는 0 또는 양수이므로
+                        title: { display: true, text: '가속도 (g)', color: 'rgba(75, 192, 192, 1)' },
+                        ticks:{ color: 'rgba(75, 192, 192, 1)'},
+                        beginAtZero: false,
                         grid: { drawOnChartArea: false }
                     }
-                    // yRightAccel 제거됨
                 }
             }
         });
@@ -254,7 +253,7 @@ document.addEventListener('DOMContentLoaded', () => {
         let time = 0, speed = 0, distance = 0; const actualGearRatios = [0, ...gearRatios.filter(g => g > 0)]; let currentGear = actualGearRatios.length > 1 ? 1 : 0; if(actualGearRatios.length <=1 && currentGear === 1) currentGear = 0;
         let engineRpm = idleRpmEngine, motorRpm = idleRpmMotor; let batteryChargeJoules = batteryCapacityKwh * 3.6e6 * (initialBatteryChargePercent / 100); let isShifting = false, shiftTimer = 0;
         const dt = 0.05, maxTime = 120;
-        const timeData=[], speedDataKmh=[], accelData=[], engineRpmData=[], inputTorqueToTransmissionData = [];
+        const timeData=[], speedDataKmh=[], engineRpmData=[], inputTorqueToTransmissionData = [], accelerationGData = [];
         let timeTo100kph = -1, timeTo400m = -1, maxSpeedReached = 0; let timeAt80kph = -1, timeTo120kphFrom80 = -1;
         let achieved100kph=false, achieved400m=false, achieved80kph=false, achieved120kphAfter80=false;
 
@@ -263,58 +262,56 @@ document.addEventListener('DOMContentLoaded', () => {
 
             let currentEngineTorque = 0; let currentMotorTorque = 0;
             let clippedCombinedSourceTorque = 0; let totalWheelTorque = 0;
+            let acceleration = 0;
 
             if (isShifting) {
                 shiftTimer -= dt;
                 if (shiftTimer <= 0) { isShifting = false; currentGear++; if (currentGear >= actualGearRatios.length) currentGear = actualGearRatios.length - 1; }
                 engineRpm = speed > 0.1 && actualGearRatios[currentGear] > 0 ? Math.max(idleRpmEngine, (speed / tireRadius) * actualGearRatios[currentGear] * finalDriveRatio * (30 / Math.PI)) : idleRpmEngine;
                 motorRpm = speed > 0.1 ? Math.max(idleRpmMotor, (speed / tireRadius) * finalDriveRatio * (30 / Math.PI)) : idleRpmMotor;
-                inputTorqueToTransmissionData.push(0); // 변속 중 변속기 입력 토크 0으로 가정
+                inputTorqueToTransmissionData.push(0);
                 totalWheelTorque = 0;
                 const resistiveForce = (0.5 * airDensity * frontalArea * dragCoefficient * speed * speed) + (rollingResistanceCoefficient * totalVehicleMass * g) + (totalVehicleMass * g * Math.sin(Math.atan(roadGradientPercent / 100)));
-                const acceleration = -resistiveForce / totalVehicleMass;
-                // accelData.push(acceleration); // 가속도 데이터 더 이상 차트에 사용 안 함
-                speed = Math.max(0, speed + acceleration * dt);
-                distance += speed * dt; time += dt; maxSpeedReached = Math.max(maxSpeedReached, speed);
-                continue;
+                acceleration = -resistiveForce / totalVehicleMass;
+            } else {
+                engineRpm = (speed > 0.1 && actualGearRatios[currentGear] > 0) ? Math.max(idleRpmEngine, (speed / tireRadius) * actualGearRatios[currentGear] * finalDriveRatio * (30 / Math.PI)) : idleRpmEngine;
+                motorRpm = (speed > 0.1) ? Math.max(idleRpmMotor, (speed / tireRadius) * finalDriveRatio * (30 / Math.PI)) : idleRpmMotor;
+                if (engineRpm > engineRedlineRpm) engineRpm = engineRedlineRpm; if (motorRpm > motorRedlineRpm) motorRpm = motorRedlineRpm;
+
+                currentEngineTorque = getTorque(engineRpm, engineTorqueCurve);
+                currentMotorTorque = (simulationMode === "engine_only" || batteryChargeJoules <= 0) ? 0 : getTorque(motorRpm, motorTorqueCurve);
+
+                let engPowerW = currentEngineTorque * engineRpm * (Math.PI / 30);
+                if (engPowerW > maxEnginePowerW) { currentEngineTorque = (maxEnginePowerW / (engineRpm * (Math.PI / 30))) || 0; engPowerW = maxEnginePowerW; }
+                let motPowerW = currentMotorTorque * motorRpm * (Math.PI / 30);
+                if (motPowerW > maxMotorPowerW) { currentMotorTorque = (maxMotorPowerW / (motorRpm * (Math.PI / 30))) || 0; motPowerW = maxMotorPowerW; }
+                if (motPowerW > maxBatteryDischargePowerW && simulationMode !== "engine_only") { motPowerW = maxBatteryDischargePowerW; currentMotorTorque = (motPowerW / (motorRpm * (Math.PI / 30))) || 0; }
+
+                if (simulationMode !== "engine_only" && motPowerW > 0 && batteryChargeJoules > 0) {
+                    batteryChargeJoules -= motPowerW * dt;
+                    if (batteryChargeJoules <= 0) { batteryChargeJoules = 0; currentMotorTorque = 0; motPowerW = 0; }
+                } else if (simulationMode !== "engine_only" && batteryChargeJoules <= 0) {
+                    currentMotorTorque = 0; motPowerW = 0;
+                }
+
+                let combinedSourceTorque = currentEngineTorque + currentMotorTorque;
+                clippedCombinedSourceTorque = combinedSourceTorque;
+                if (simParams.maxTotalTorqueNm > 0) {
+                    clippedCombinedSourceTorque = Math.min(combinedSourceTorque, simParams.maxTotalTorqueNm);
+                }
+                inputTorqueToTransmissionData.push(parseFloat(clippedCombinedSourceTorque.toFixed(1)));
+
+                totalWheelTorque = actualGearRatios[currentGear] > 0 ? clippedCombinedSourceTorque * actualGearRatios[currentGear] * finalDriveRatio * drivetrainEfficiency : 0;
+
+                const drivingForce = totalWheelTorque / tireRadius;
+                const airRes = 0.5 * airDensity * frontalArea * dragCoefficient * speed * speed;
+                const rollRes = rollingResistanceCoefficient * totalVehicleMass * g;
+                const gradRes = totalVehicleMass * g * Math.sin(Math.atan(roadGradientPercent / 100));
+                const netForce = drivingForce - (airRes + rollRes + gradRes);
+                acceleration = netForce / totalVehicleMass;
             }
 
-            engineRpm = (speed > 0.1 && actualGearRatios[currentGear] > 0) ? Math.max(idleRpmEngine, (speed / tireRadius) * actualGearRatios[currentGear] * finalDriveRatio * (30 / Math.PI)) : idleRpmEngine;
-            motorRpm = (speed > 0.1) ? Math.max(idleRpmMotor, (speed / tireRadius) * finalDriveRatio * (30 / Math.PI)) : idleRpmMotor;
-            if (engineRpm > engineRedlineRpm) engineRpm = engineRedlineRpm; if (motorRpm > motorRedlineRpm) motorRpm = motorRedlineRpm;
-
-            currentEngineTorque = getTorque(engineRpm, engineTorqueCurve);
-            currentMotorTorque = (simulationMode === "engine_only" || batteryChargeJoules <= 0) ? 0 : getTorque(motorRpm, motorTorqueCurve);
-
-            let engPowerW = currentEngineTorque * engineRpm * (Math.PI / 30);
-            if (engPowerW > maxEnginePowerW) { currentEngineTorque = (maxEnginePowerW / (engineRpm * (Math.PI / 30))) || 0; engPowerW = maxEnginePowerW; }
-            let motPowerW = currentMotorTorque * motorRpm * (Math.PI / 30);
-            if (motPowerW > maxMotorPowerW) { currentMotorTorque = (maxMotorPowerW / (motorRpm * (Math.PI / 30))) || 0; motPowerW = maxMotorPowerW; }
-            if (motPowerW > maxBatteryDischargePowerW && simulationMode !== "engine_only") { motPowerW = maxBatteryDischargePowerW; currentMotorTorque = (motPowerW / (motorRpm * (Math.PI / 30))) || 0; }
-
-            if (simulationMode !== "engine_only" && motPowerW > 0 && batteryChargeJoules > 0) {
-                batteryChargeJoules -= motPowerW * dt;
-                if (batteryChargeJoules <= 0) { batteryChargeJoules = 0; currentMotorTorque = 0; motPowerW = 0; }
-            } else if (simulationMode !== "engine_only" && batteryChargeJoules <= 0) {
-                currentMotorTorque = 0; motPowerW = 0;
-            }
-
-            let combinedSourceTorque = currentEngineTorque + currentMotorTorque;
-            clippedCombinedSourceTorque = combinedSourceTorque;
-            if (simParams.maxTotalTorqueNm > 0) {
-                clippedCombinedSourceTorque = Math.min(combinedSourceTorque, simParams.maxTotalTorqueNm);
-            }
-            inputTorqueToTransmissionData.push(parseFloat(clippedCombinedSourceTorque.toFixed(1)));
-
-            totalWheelTorque = actualGearRatios[currentGear] > 0 ? clippedCombinedSourceTorque * actualGearRatios[currentGear] * finalDriveRatio * drivetrainEfficiency : 0;
-
-            const drivingForce = totalWheelTorque / tireRadius;
-            const airRes = 0.5 * airDensity * frontalArea * dragCoefficient * speed * speed;
-            const rollRes = rollingResistanceCoefficient * totalVehicleMass * g;
-            const gradRes = totalVehicleMass * g * Math.sin(Math.atan(roadGradientPercent / 100));
-            const netForce = drivingForce - (airRes + rollRes + gradRes);
-            const acceleration = netForce / totalVehicleMass;
-            // accelData.push(acceleration); // 가속도 데이터 더 이상 차트에 사용 안 함
+            accelerationGData.push(parseFloat((acceleration / g).toFixed(2)));
 
             speed = Math.max(0, speed + acceleration * dt);
             distance += speed * dt; time += dt; maxSpeedReached = Math.max(maxSpeedReached, speed);
@@ -329,8 +326,9 @@ document.addEventListener('DOMContentLoaded', () => {
         return {
             timeTo100kph: achieved100kph ? timeTo100kph.toFixed(2) : "N/A", timeTo400m: achieved400m ? timeTo400m.toFixed(2) : "N/A",
             time80To120kph: achieved120kphAfter80 ? timeTo120kphFrom80.toFixed(2) : "N/A", maxSpeedKmh: (maxSpeedReached * 3.6).toFixed(1),
-            timeData, speedDataKmh, /*accelData,*/ engineRpmData, // accelData 제거
-            inputTorqueToTransmissionData
+            timeData, speedDataKmh, engineRpmData,
+            inputTorqueToTransmissionData,
+            accelerationGData
         };
     }
 
@@ -360,9 +358,9 @@ document.addEventListener('DOMContentLoaded', () => {
             graphData: {
                 time: hybridResults.timeData,
                 speed: hybridResults.speedDataKmh,
-                // acceleration: hybridResults.accelData, // 가속도 데이터 더 이상 전달 안 함
                 engineRpm: hybridResults.engineRpmData,
-                inputTorqueToTransmission: hybridResults.inputTorqueToTransmissionData
+                inputTorqueToTransmission: hybridResults.inputTorqueToTransmissionData,
+                accelerationG: hybridResults.accelerationGData
             }
         };
     }
@@ -375,7 +373,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const engineTopSpeedEl = document.getElementById('engine-only-top-speed'); if(engineTopSpeedEl) engineTopSpeedEl.textContent = results.engineOnlyTopSpeed ? results.engineOnlyTopSpeed + ' km/h' : 'N/A';
         document.getElementById('electric-range').textContent = results.electricRange + ' km';
         if (results.graphData) {
-            console.log("그래프 데이터 사용 가능 (변속기 입력 토크 포함, 가속도 제외):", results.graphData);
+            console.log("그래프 데이터 사용 가능 (변속기 입력 토크, g단위 가속도 포함):", results.graphData);
             initOrUpdateCharts(results.graphData);
         } else {
             console.warn("결과에 그래프 데이터가 없습니다.");
