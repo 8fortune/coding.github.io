@@ -20,7 +20,7 @@
                 <div id="input-params-placeholder" class="space-y-4">
                     <div>
                         <label for="vehicle-mass" class="block text-sm font-medium text-gray-700">차량 질량 (kg)</label>
-                        <input type="number" id="vehicle-mass" name="vehicle-mass" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm">
+                        <input type="number" id="vehicle-mass" name="vehicle-mass" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm" value="1500">
                     </div>
                      <div>
                         <label for="additionalMass" class="block text-sm font-medium text-gray-700">추가 질량 (kg)</label>
@@ -32,71 +32,71 @@
                     </div>
                     <div>
                         <label for="drag-coefficient" class="block text-sm font-medium text-gray-700">항력 계수 (Cd)</label>
-                        <input type="number" id="drag-coefficient" name="drag-coefficient" step="0.01" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm">
+                        <input type="number" id="drag-coefficient" name="drag-coefficient" step="0.01" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm" value="0.28">
                     </div>
                      <div>
                         <label for="rollingResistanceCoefficient" class="block text-sm font-medium text-gray-700">구름 저항 계수 (Crr)</label>
-                        <input type="number" id="rollingResistanceCoefficient" name="rollingResistanceCoefficient" step="0.001" value="0.01" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm">
+                        <input type="number" id="rollingResistanceCoefficient" name="rollingResistanceCoefficient" step="0.001" value="0.009" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm">
                     </div>
                     <div>
                         <label for="tireRadius" class="block text-sm font-medium text-gray-700">타이어 반경 (m)</label>
-                        <input type="number" id="tireRadius" name="tireRadius" step="0.01" value="0.3" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm">
+                        <input type="number" id="tireRadius" name="tireRadius" step="0.01" value="0.32" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm">
                     </div>
                      <div>
                         <label for="drivetrainEfficiency" class="block text-sm font-medium text-gray-700">구동계 효율 (%)</label>
-                        <input type="number" id="drivetrainEfficiency" name="drivetrainEfficiency" min="0" max="100" step="1" value="85" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm">
+                        <input type="number" id="drivetrainEfficiency" name="drivetrainEfficiency" min="1" max="100" step="1" value="88" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm">
                     </div>
                     <div>
                         <label for="maxTotalTorqueNm" class="block text-sm font-medium text-gray-700">변속기 입력 최대 허용 토크 (Nm)</label>
-                        <input type="number" id="maxTotalTorqueNm" name="maxTotalTorqueNm" value="1000" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm">
+                        <input type="number" id="maxTotalTorqueNm" name="maxTotalTorqueNm" value="550" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm">
                     </div>
                     <hr class="my-4">
                     <div>
                         <label for="max-engine-power" class="block text-sm font-medium text-gray-700">최대 엔진 파워 (kW)</label>
-                        <input type="number" id="max-engine-power" name="max-engine-power" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm">
+                        <input type="number" id="max-engine-power" name="max-engine-power" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm" value="140">
                     </div>
                     <div>
                         <label for="engineRedlineRpm" class="block text-sm font-medium text-gray-700">엔진 레드라인 RPM</label>
-                        <input type="number" id="engineRedlineRpm" name="engineRedlineRpm" value="6500" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm">
+                        <input type="number" id="engineRedlineRpm" name="engineRedlineRpm" value="6800" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm">
                     </div>
                      <hr class="my-4">
                     <div>
                         <label for="max-motor-power" class="block text-sm font-medium text-gray-700">최대 모터 파워 (kW)</label>
-                        <input type="number" id="max-motor-power" name="max-motor-power" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm" value="75">
+                        <input type="number" id="max-motor-power" name="max-motor-power" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm" value="85">
                     </div>
                     <div>
                         <label for="motorRedlineRpm" class="block text-sm font-medium text-gray-700">모터 레드라인 RPM</label>
-                        <input type="number" id="motorRedlineRpm" name="motorRedlineRpm" value="15000" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm">
+                        <input type="number" id="motorRedlineRpm" name="motorRedlineRpm" value="16000" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm">
                     </div>
                     <hr class="my-4">
                     <div>
                         <label for="battery-capacity" class="block text-sm font-medium text-gray-700">배터리 용량 (kWh)</label>
-                        <input type="number" id="battery-capacity" name="battery-capacity" step="0.1" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm" value="10">
+                        <input type="number" id="battery-capacity" name="battery-capacity" step="0.1" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm" value="12">
                     </div>
                     <div>
                         <label for="initial-battery-charge" class="block text-sm font-medium text-gray-700">초기 배터리 충전율 (%)</label>
-                        <input type="number" id="initial-battery-charge" name="initial-battery-charge" step="1" min="0" max="100" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm" value="80">
+                        <input type="number" id="initial-battery-charge" name="initial-battery-charge" step="1" min="0" max="100" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm" value="75">
                     </div>
                      <div>
                         <label for="maxBatteryDischargePowerKw" class="block text-sm font-medium text-gray-700">최대 배터리 방전 파워 (kW)</label>
-                        <input type="number" id="maxBatteryDischargePowerKw" name="maxBatteryDischargePowerKw" value="200" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm">
+                        <input type="number" id="maxBatteryDischargePowerKw" name="maxBatteryDischargePowerKw" value="100" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm">
                     </div>
                     <hr class="my-4">
                     <div>
                         <label for="gearRatios" class="block text-sm font-medium text-gray-700">기어비 (쉼표로 구분)</label>
-                        <input type="text" id="gearRatios" name="gearRatios" value="3.0,2.0,1.4,1.0,0.7" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm">
+                        <input type="text" id="gearRatios" name="gearRatios" value="3.8,2.2,1.5,1.1,0.85" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm">
                     </div>
                     <div>
                         <label for="finalDriveRatio" class="block text-sm font-medium text-gray-700">최종 감속비 (FGR)</label>
-                        <input type="number" id="finalDriveRatio" name="finalDriveRatio" step="0.01" value="3.5" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm">
+                        <input type="number" id="finalDriveRatio" name="finalDriveRatio" step="0.01" value="3.45" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm">
                     </div>
                     <div>
                         <label for="commonShiftRpmEngine" class="block text-sm font-medium text-gray-700">공통 변속 RPM (엔진)</label>
-                        <input type="number" id="commonShiftRpmEngine" name="commonShiftRpmEngine" value="5500" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm">
+                        <input type="number" id="commonShiftRpmEngine" name="commonShiftRpmEngine" value="6000" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm">
                     </div>
                     <div>
                         <label for="shiftTimeSeconds" class="block text-sm font-medium text-gray-700">변속 시간 (초)</label>
-                        <input type="number" id="shiftTimeSeconds" name="shiftTimeSeconds" step="0.01" value="0.2" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm">
+                        <input type="number" id="shiftTimeSeconds" name="shiftTimeSeconds" step="0.01" value="0.15" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm">
                     </div>
                      <hr class="my-4">
                     <div>
@@ -107,13 +107,25 @@
             </div>
 
             <!-- Engine and Motor Torque Curve Sections -->
-            <div class="mt-8 grid grid-cols-1 md:grid-cols-2 gap-8">
+            <div class="mt-8 grid grid-cols-1 md:grid-cols-2 gap-6"> <!-- gap-8에서 gap-6으로 변경 -->
                 <!-- Engine Torque Curve Section -->
                 <div class="bg-white p-6 rounded-lg shadow-md">
                     <h2 class="text-xl font-semibold mb-4">엔진 토크 커브</h2>
                     <div id="engine-torque-curve-placeholder" class="space-y-2">
                             <label for="engine-torque-curve" class="block text-sm font-medium text-gray-700">RPM,토크 데이터</label>
-                        <textarea id="engine-torque-curve" name="engine-torque-curve" rows="5" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm" placeholder="1000,150&#10;1500,200&#10;2000,220"></textarea>
+                        <textarea id="engine-torque-curve" name="engine-torque-curve" rows="5" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm" placeholder="1000,150&#10;1500,200&#10;2000,220">1000,150
+1500,180
+2000,220
+2500,240
+3000,255
+3500,260
+4000,260
+4500,250
+5000,235
+5500,220
+6000,200
+6500,180
+6800,170</textarea>
                             <p class="text-xs text-gray-500 mt-1">예시: RPM 토크 (탭, 공백, 또는 쉼표로 구분)<br>1000 80<br>1500 120<br>2000 150</p>
                     </div>
                 </div>
@@ -123,7 +135,20 @@
                     <h2 class="text-xl font-semibold mb-4">모터 토크 커브</h2>
                     <div id="motor-torque-curve-placeholder" class="space-y-2">
                             <label for="motor-torque-curve" class="block text-sm font-medium text-gray-700">RPM,토크 데이터</label>
-                        <textarea id="motor-torque-curve" name="motor-torque-curve" rows="5" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm" placeholder="500,300&#10;1000,280&#10;1500,250"></textarea>
+                        <textarea id="motor-torque-curve" name="motor-torque-curve" rows="5" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm" placeholder="500,300&#10;1000,280&#10;1500,250">0,250
+500,250
+1000,245
+1500,240
+2000,230
+3000,220
+4000,210
+5000,200
+6000,185
+8000,160
+10000,140
+12000,120
+14000,100
+16000,80</textarea>
                             <p class="text-xs text-gray-500 mt-1">예시: RPM 토크 (탭, 공백, 또는 쉼표로 구분)<br>500 300<br>1000 280<br>1500 250</p>
                     </div>
                 </div>
@@ -193,22 +218,20 @@
             </div>
         </div>
 
-        <div class="mt-8 text-center">
-            <button id="calculate-button" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-6 rounded-lg shadow-md focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-opacity-50" type="button">
+        <div class="mt-8 text-center flex flex-wrap justify-center items-center">
+            <button id="calculate-button" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 px-4 rounded focus:outline-none focus:shadow-outline m-2" type="button">
                 성능 계산
             </button>
-            <button id="loadExampleDataBtn" class="ml-4 bg-green-500 hover:bg-green-600 text-white font-bold py-3 px-6 rounded-lg shadow-md focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-opacity-50" type="button">
+            <button id="loadExampleDataBtn" class="bg-green-500 hover:bg-green-700 text-white font-bold py-2 px-4 rounded focus:outline-none focus:shadow-outline m-2" type="button">
                 예시 값 불러오기
             </button>
-            <!-- localStorage 저장 버튼 삭제됨 -->
-            <!-- localStorage 불러오기 버튼 삭제됨 -->
-            <button id="exportInputsBtn" class="ml-4 bg-teal-500 hover:bg-teal-600 text-white font-bold py-3 px-6 rounded-lg shadow-md focus:outline-none focus:ring-2 focus:ring-teal-500 focus:ring-opacity-50" type="button">
+            <button id="exportInputsBtn" class="bg-teal-500 hover:bg-teal-700 text-white font-bold py-2 px-4 rounded focus:outline-none focus:shadow-outline m-2" type="button">
                 입력 값 저장
             </button>
-            <button id="importInputsBtn" class="ml-4 bg-sky-500 hover:bg-sky-600 text-white font-bold py-3 px-6 rounded-lg shadow-md focus:outline-none focus:ring-2 focus:ring-sky-500 focus:ring-opacity-50" type="button">
+            <button id="importInputsBtn" class="bg-purple-500 hover:bg-purple-700 text-white font-bold py-2 px-4 rounded focus:outline-none focus:shadow-outline m-2" type="button">
                 입력 값 불러오기
             </button>
-            <button id="exportReportBtn" class="mt-4 sm:mt-0 ml-0 sm:ml-4 bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 px-6 rounded-lg shadow-md focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-opacity-50" type="button">
+            <button id="exportReportBtn" class="bg-emerald-500 hover:bg-emerald-700 text-white font-bold py-2 px-4 rounded focus:outline-none focus:shadow-outline m-2" type="button">
                 결과 리포트 저장 (HTML)
             </button>
             <input type="file" id="fileInput" accept=".json" class="hidden">
