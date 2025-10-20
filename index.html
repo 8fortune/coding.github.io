@@ -240,5 +240,23 @@
   </footer>
 
   <script src="app.js"></script>
+  <script>
+    const recLowEndPctEl = document.getElementById('recLowEndPct');
+    const recMidEndPctEl = document.getElementById('recMidEndPct');
+
+    function validateRange() {
+      const lowVal = parseInt(recLowEndPctEl.value, 10);
+      const midVal = parseInt(recMidEndPctEl.value, 10);
+
+      recMidEndPctEl.min = lowVal;
+      recLowEndPctEl.max = midVal;
+    }
+
+    recLowEndPctEl.addEventListener('change', validateRange);
+    recMidEndPctEl.addEventListener('change', validateRange);
+
+    // Also run on load to set initial constraints
+    validateRange();
+  </script>
 </body>
 </html>
