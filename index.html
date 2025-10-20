@@ -1,242 +1,244 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ko">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>하이브리드 차량 성능 예측</title>
-    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-zoom@2.0.1/dist/chartjs-plugin-zoom.min.js"></script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>변속 패턴 생성기 (페달개도 vs 차속)</title>
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
 </head>
-<body class="bg-gray-100">
-    <div class="container mx-auto p-4">
-        <h1 class="text-2xl font-bold text-center mb-8">하이브리드 차량 성능 예측</h1>
+<body>
+  <header>
+    <h1>변속 패턴 생성기</h1>
+    <p>입력한 차량 제원과 페달-목표RPM 맵을 바탕으로 상/하변속 곡선을 생성합니다.</p>
+  </header>
 
-        <!-- Input Sections Container -->
-        <div id="inputSectionsContainer" class="mb-8">
-            <!-- Input Parameters Section -->
-            <div class="bg-white p-6 rounded-lg shadow-md mb-8">
-                <h2 class="text-xl font-semibold mb-4">입력 변수</h2>
-                <div id="input-params-placeholder" class="space-y-4">
-                    <div>
-                        <label for="vehicle-mass" class="block text-sm font-medium text-gray-700">차량 질량 (kg)</label>
-                        <input type="number" id="vehicle-mass" name="vehicle-mass" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm" value="1500">
-                    </div>
-                     <div>
-                        <label for="additionalMass" class="block text-sm font-medium text-gray-700">추가 질량 (kg)</label>
-                        <input type="number" id="additionalMass" name="additionalMass" value="0" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm">
-                    </div>
-                    <div>
-                        <label for="frontal-area" class="block text-sm font-medium text-gray-700">전면 면적 (m²)</label>
-                        <input type="number" id="frontal-area" name="frontal-area" step="0.01" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm" value="2.2">
-                    </div>
-                    <div>
-                        <label for="drag-coefficient" class="block text-sm font-medium text-gray-700">항력 계수 (Cd)</label>
-                        <input type="number" id="drag-coefficient" name="drag-coefficient" step="0.01" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm" value="0.28">
-                    </div>
-                     <div>
-                        <label for="rollingResistanceCoefficient" class="block text-sm font-medium text-gray-700">구름 저항 계수 (Crr)</label>
-                        <input type="number" id="rollingResistanceCoefficient" name="rollingResistanceCoefficient" step="0.001" value="0.009" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm">
-                    </div>
-                    <div>
-                        <label for="tireRadius" class="block text-sm font-medium text-gray-700">타이어 반경 (m)</label>
-                        <input type="number" id="tireRadius" name="tireRadius" step="0.01" value="0.32" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm">
-                    </div>
-                     <div>
-                        <label for="drivetrainEfficiency" class="block text-sm font-medium text-gray-700">구동계 효율 (%)</label>
-                        <input type="number" id="drivetrainEfficiency" name="drivetrainEfficiency" min="1" max="100" step="1" value="88" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm">
-                    </div>
-                    <div>
-                        <label for="maxTotalTorqueNm" class="block text-sm font-medium text-gray-700">변속기 입력 최대 허용 토크 (Nm)</label>
-                        <input type="number" id="maxTotalTorqueNm" name="maxTotalTorqueNm" value="550" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm">
-                    </div>
-                    <hr class="my-4">
-                    <div>
-                        <label for="max-engine-power" class="block text-sm font-medium text-gray-700">최대 엔진 파워 (kW)</label>
-                        <input type="number" id="max-engine-power" name="max-engine-power" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm" value="140">
-                    </div>
-                    <div>
-                        <label for="engineRedlineRpm" class="block text-sm font-medium text-gray-700">엔진 레드라인 RPM</label>
-                        <input type="number" id="engineRedlineRpm" name="engineRedlineRpm" value="6800" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm">
-                    </div>
-                     <hr class="my-4">
-                    <div>
-                        <label for="max-motor-power" class="block text-sm font-medium text-gray-700">최대 모터 파워 (kW)</label>
-                        <input type="number" id="max-motor-power" name="max-motor-power" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm" value="85">
-                    </div>
-                    <div>
-                        <label for="motorRedlineRpm" class="block text-sm font-medium text-gray-700">모터 레드라인 RPM</label>
-                        <input type="number" id="motorRedlineRpm" name="motorRedlineRpm" value="16000" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm">
-                    </div>
-                    <hr class="my-4">
-                    <div>
-                        <label for="battery-capacity" class="block text-sm font-medium text-gray-700">배터리 용량 (kWh)</label>
-                        <input type="number" id="battery-capacity" name="battery-capacity" step="0.1" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm" value="12">
-                    </div>
-                    <div>
-                        <label for="initial-battery-charge" class="block text-sm font-medium text-gray-700">초기 배터리 충전율 (%)</label>
-                        <input type="number" id="initial-battery-charge" name="initial-battery-charge" step="1" min="0" max="100" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm" value="75">
-                    </div>
-                     <div>
-                        <label for="maxBatteryDischargePowerKw" class="block text-sm font-medium text-gray-700">최대 배터리 방전 파워 (kW)</label>
-                        <input type="number" id="maxBatteryDischargePowerKw" name="maxBatteryDischargePowerKw" value="100" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm">
-                    </div>
-                    <hr class="my-4">
-                    <div>
-                        <label for="gearRatios" class="block text-sm font-medium text-gray-700">기어비 (쉼표로 구분)</label>
-                        <input type="text" id="gearRatios" name="gearRatios" value="3.8,2.2,1.5,1.1,0.85" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm">
-                    </div>
-                    <div>
-                        <label for="finalDriveRatio" class="block text-sm font-medium text-gray-700">최종 감속비 (FGR)</label>
-                        <input type="number" id="finalDriveRatio" name="finalDriveRatio" step="0.01" value="3.45" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm">
-                    </div>
-                    <div>
-                        <label for="commonShiftRpmEngine" class="block text-sm font-medium text-gray-700">공통 변속 RPM (엔진)</label>
-                        <input type="number" id="commonShiftRpmEngine" name="commonShiftRpmEngine" value="6000" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm">
-                    </div>
-                    <div>
-                        <label for="shiftTimeSeconds" class="block text-sm font-medium text-gray-700">변속 시간 (초)</label>
-                        <input type="number" id="shiftTimeSeconds" name="shiftTimeSeconds" step="0.01" value="0.15" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm">
-                    </div>
-                     <hr class="my-4">
-                    <div>
-                        <label for="road-gradient" class="block text-sm font-medium text-gray-700">도로 경사도 (%)</label>
-                        <input type="number" id="road-gradient" name="road-gradient" step="0.1" value="0" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm">
-                    </div>
-                </div>
-            </div>
+  <main class="container">
+    <section class="card">
+      <h2>차량 제원</h2>
+      <div class="grid">
+        <label>
+          동반경 (m)
+          <input id="rollingRadius" type="number" step="0.001" value="0.31" />
+        </label>
+        <label>
+          최종감속비 (Final Drive)
+          <input id="finalDrive" type="number" step="0.001" value="3.45" />
+        </label>
+        <label>
+          구동계 효율 (0~1)
+          <input id="drivetrainEff" type="number" step="0.01" value="0.9" />
+        </label>
+        <label>
+          차량 시험 중량 (kg)
+          <input id="vehicleMass" type="number" step="1" value="1600" />
+        </label>
+        <label>
+          기어 수
+          <input id="gearCount" type="number" min="2" max="10" value="6" />
+        </label>
+        <label>
+          히스테리시스 (하변속 여유 RPM)
+          <input id="hystRpm" type="number" step="50" value="500" />
+        </label>
+      </div>
 
-            <!-- Engine and Motor Torque Curve Sections -->
-            <div class="mt-8 grid grid-cols-1 md:grid-cols-2 gap-6"> <!-- gap-8에서 gap-6으로 변경 -->
-                <!-- Engine Torque Curve Section -->
-                <div class="bg-white p-6 rounded-lg shadow-md">
-                    <h2 class="text-xl font-semibold mb-4">엔진 토크 커브</h2>
-                    <div id="engine-torque-curve-placeholder" class="space-y-2">
-                            <label for="engine-torque-curve" class="block text-sm font-medium text-gray-700">RPM,토크 데이터</label>
-                        <textarea id="engine-torque-curve" name="engine-torque-curve" rows="5" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm" placeholder="1000,150&#10;1500,200&#10;2000,220">1000,150
-1500,180
-2000,220
-2500,240
-3000,255
-3500,260
-4000,260
-4500,250
-5000,235
-5500,220
-6000,200
-6500,180
-6800,170</textarea>
-                            <p class="text-xs text-gray-500 mt-1">예시: RPM 토크 (탭, 공백, 또는 쉼표로 구분)<br>1000 80<br>1500 120<br>2000 150</p>
-                    </div>
-                </div>
-
-                <!-- Motor Torque Curve Section -->
-                <div class="bg-white p-6 rounded-lg shadow-md">
-                    <h2 class="text-xl font-semibold mb-4">모터 토크 커브</h2>
-                    <div id="motor-torque-curve-placeholder" class="space-y-2">
-                            <label for="motor-torque-curve" class="block text-sm font-medium text-gray-700">RPM,토크 데이터</label>
-                        <textarea id="motor-torque-curve" name="motor-torque-curve" rows="5" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm" placeholder="500,300&#10;1000,280&#10;1500,250">0,250
-500,250
-1000,245
-1500,240
-2000,230
-3000,220
-4000,210
-5000,200
-6000,185
-8000,160
-10000,140
-12000,120
-14000,100
-16000,80</textarea>
-                            <p class="text-xs text-gray-500 mt-1">예시: RPM 토크 (탭, 공백, 또는 쉼표로 구분)<br>500 300<br>1000 280<br>1500 250</p>
-                    </div>
-                </div>
-            </div>
+      <div class="gear-table-wrapper">
+        <div class="gear-table-header">
+          <h3>기어비</h3>
+          <button id="fillSampleGears" class="btn ghost">샘플 기어비</button>
         </div>
+        <table id="gearTable">
+          <thead>
+          <tr>
+            <th>단</th>
+            <th>기어비</th>
+          </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
 
-        <!-- Results Section -->
-        <div id="resultsContainer" class="bg-white p-6 rounded-lg shadow-md mt-8">
-            <h2 class="text-xl font-semibold mb-4">결과</h2>
-            <div id="results-placeholder" class="space-y-4">
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700">최고 속도 (엔진 + 모터) (km/h):</label>
-                        <div id="max-speed" class="mt-1 p-2 border border-gray-300 rounded-md bg-gray-50">N/A</div>
-                    </div>
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700">최고 속도 (엔진 단독) (km/h):</label>
-                        <div id="engine-only-top-speed" class="mt-1 p-2 border border-gray-300 rounded-md bg-gray-50">N/A</div>
-                    </div>
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700">0–100 km/h 가속 시간 (s):</label>
-                        <div id="acceleration-time" class="mt-1 p-2 border border-gray-300 rounded-md bg-gray-50">N/A</div>
-                    </div>
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700">0–400m (1/4마일) 도달 시간 (s):</label>
-                        <div id="time-to-400m" class="mt-1 p-2 border border-gray-300 rounded-md bg-gray-50">N/A</div>
-                    </div>
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700">80–120 km/h 가속 시간 (s):</label>
-                        <div id="time-80-120" class="mt-1 p-2 border border-gray-300 rounded-md bg-gray-50">N/A</div>
-                    </div>
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700">전기 주행 가능 거리 (km):</label>
-                        <div id="electric-range" class="mt-1 p-2 border border-gray-300 rounded-md bg-gray-50">N/A</div>
-                    </div>
-                    <!-- 등판 발진 가능 최대 구배 -->
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700">등판 발진 가능 최대 구배 (%):</label>
-                        <div id="startingGradeabilityResult" class="mt-1 p-2 border border-gray-300 rounded-md bg-gray-50">N/A</div>
-                    </div>
-                    <!-- 트레일러 견인 가능 최대 중량 -->
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700">트레일러 견인 가능 최대 중량 (kg) (8% 경사, 60km/h 주행 시):</label>
-                        <div id="maxTrailerWeightResult" class="mt-1 p-2 border border-gray-300 rounded-md bg-gray-50">N/A</div>
-                    </div>
-                </div>
-                <!-- Chart Placeholder -->
-                <div id="charts-container" class="mt-6">
-                    <div class="bg-white p-4 rounded-lg shadow" style="height: 600px;">
-                        <canvas id="performanceChart"></canvas>
-                    </div>
-                </div>
-                <!-- Individual Torque Curve Charts -->
-                <div id="individualTorqueChartsContainer" class="mt-8 grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <div>
-                        <h3 class="text-lg font-semibold mb-2 text-center text-gray-700">엔진 토크 커브</h3>
-                        <div class="bg-white p-4 rounded-lg shadow" style="height: 400px;">
-                            <canvas id="engineTorqueCurveChartCanvas"></canvas>
-                        </div>
-                    </div>
-                    <div>
-                        <h3 class="text-lg font-semibold mb-2 text-center text-gray-700">모터 토크 커브</h3>
-                        <div class="bg-white p-4 rounded-lg shadow" style="height: 400px;">
-                            <canvas id="motorTorqueCurveChartCanvas"></canvas>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
+    <section class="card">
+      <h2>엔진 성능 곡선 및 주행 조건</h2>
+      <div class="grid">
+        <label>
+          엔진 곡선 CSV 업로드
+          <input id="engineCsv" type="file" accept=".csv" />
+        </label>
+        <label>
+          도로 구배 (%)
+          <input id="roadGradePct" type="number" step="0.1" value="0" />
+        </label>
+        <label>
+          목표 가속도 (m/s²)
+          <input id="targetAccel" type="number" step="0.1" value="1.5" />
+        </label>
+        <label>
+          f0 (N)
+          <input id="resistF0" type="number" step="1" value="120" />
+        </label>
+        <label>
+          f1 (N/kph)
+          <input id="resistF1" type="number" step="0.01" value="1.00" />
+        </label>
+        <label>
+          f2 (N/kph²)
+          <input id="resistF2" type="number" step="0.0001" value="0.0300" />
+        </label>
+        <label>
+          모드 선택
+          <select id="modeSelect">
+            <option value="rpmMap">RPM 맵 기반</option>
+            <option value="accelTarget">목표 가속도 기반</option>
+          </select>
+        </label>
+        <label>
+          (가속도 모드) 하변속 여유 (%)
+          <input id="hystForcePct" type="number" step="1" value="10" />
+        </label>
+        <label>
+          페달에 따른 토크 축소 (선형)
+          <select id="pedalScale">
+            <option value="linear" selected>선형 스케일</option>
+            <option value="full">항상 최대토크(개발자용)</option>
+          </select>
+        </label>
+      </div>
+      <p class="hint">
+        CSV 형식 예: "rpm,torque_nm" 또는 "rpm,power_kw". 페달 비율이 토크에 선형 적용됩니다.
+        저항력 모델: F_resist = f0 + f1·v[km/h] + f2·v[km/h]^2 (단위: N, N/kph, N/kph²)
+      </p>
 
-        <div class="mt-8 text-center flex flex-wrap justify-center items-center">
-            <button id="calculate-button" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 px-4 rounded focus:outline-none focus:shadow-outline m-2" type="button">
-                성능 계산
-            </button>
-            <button id="loadExampleDataBtn" class="bg-green-500 hover:bg-green-700 text-white font-bold py-2 px-4 rounded focus:outline-none focus:shadow-outline m-2" type="button">
-                예시 값 불러오기
-            </button>
-            <button id="exportInputsBtn" class="bg-teal-500 hover:bg-teal-700 text-white font-bold py-2 px-4 rounded focus:outline-none focus:shadow-outline m-2" type="button">
-                입력 값 저장
-            </button>
-            <button id="importInputsBtn" class="bg-purple-500 hover:bg-purple-700 text-white font-bold py-2 px-4 rounded focus:outline-none focus:shadow-outline m-2" type="button">
-                입력 값 불러오기
-            </button>
-            <button id="exportReportBtn" class="bg-emerald-500 hover:bg-emerald-700 text-white font-bold py-2 px-4 rounded focus:outline-none focus:shadow-outline m-2" type="button">
-                결과 리포트 저장 (HTML)
-            </button>
-            <input type="file" id="fileInput" accept=".json" class="hidden">
+      <div class="gear-table-wrapper">
+        <div class="gear-table-header">
+          <h3>추천 맵 옵션</h3>
         </div>
-    </div>
-    <script src="script.js"></script>
+        <div class="grid">
+          <label>
+            저개도 구간 상한 (%)
+            <input id="recLowEndPct" type="number" step="1" min="0" max="100" value="30" />
+          </label>
+          <label>
+            중개도 구간 상한 (%)
+            <input id="recMidEndPct" type="number" step="1" min="0" max="100" value="70" />
+          </label>
+          <label>
+            저개도 구간 RPM 가산
+            <input id="recAddEcon" type="number" step="50" value="0" />
+          </label>
+          <label>
+            중개도 구간 RPM 가산
+            <input id="recAddMid" type="number" step="50" value="0" />
+          </label>
+          <label>
+            고개도 구간 RPM 가산
+            <input id="recAddSport" type="number" step="50" value="0" />
+          </label>
+        </div>
+        <p class="hint">추천 맵 생성 시 3개 구간의 경계(%)와 구간별 RPM 가산값을 조정할 수 있습니다.</p>
+      </div>
+
+      <div class="gear-table-wrapper">
+        <div class="gear-table-header">
+          <h3>엔진 토크 테이블 (RPM - Nm)</h3>
+          <div style="display:flex; gap:6px;">
+            <button id="addEngineRow" class="btn">행 추가</button>
+            <button id="fillSampleEngine" class="btn ghost">샘플 엔진곡선</button>
+            <button id="clearEngineTable" class="btn ghost">비우기</button>
+          </div>
+        </div>
+        <table id="engineTable">
+          <thead>
+          <tr>
+            <th>RPM</th>
+            <th>토크 (Nm)</th>
+            <th></th>
+          </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+
+      <div id="engineChart" class="chart" style="height:360px; margin-top:10px;"></div>
+    </section>
+
+    <section class="card">
+      <h2>페달-목표 상변속 RPM 맵</h2>
+      <p class="hint">페달개도(%)에 따른 상변속 목표 RPM을 지정합니다. 보간은 선형으로 처리됩니다.</p>
+      <div class="map-editor">
+        <table id="pedalMapTable">
+          <thead>
+          <tr>
+            <th>페달 개도 (%)</th>
+            <th>상변속 RPM</th>
+            <th></th>
+          </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+        <div class="map-editor-actions">
+          <button id="addMapPoint" class="btn">행 추가</button>
+          <button id="fillSampleMap" class="btn ghost">샘플 맵</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="actions">
+        <button id="generateBtn" class="btn primary">변속 패턴 생성</button>
+        <button id="exportCsvBtn" class="btn">CSV 내보내기</button>
+        <button id="resetBtn" class="btn ghost">초기화</button>
+      </div>
+      <div id="chart" class="chart"></div>
+      <div id="messages" class="messages" role="status" aria-live="polite"></div>
+    </section>
+
+    <section class="card">
+      <h2>개도별 가속도 곡선</h2>
+      <div class="grid">
+        <label>
+          페달 선택 (쉼표로 구분, 0~100)
+          <input id="accelLinePedals" type="text" value="0,20,40,60,80,100" />
+        </label>
+        <div style="display:flex; align-items:flex-end; gap:8px;">
+          <button id="updateAccelLines" class="btn">가속도 곡선 갱신</button>
+        </div>
+      </div>
+      <div id="accelLines" class="chart" style="height: 360px"></div>
+      <div id="accelLinesMsg" class="messages"></div>
+    </section>
+
+    <section class="card">
+      <h2>개도별 속도-RPM 곡선</h2>
+      <div class="grid">
+        <label>
+          페달 선택 (쉼표로 구분, 0~100)
+          <input id="rpmLinePedals" type="text" value="0,20,40,60,80,100" />
+        </label>
+        <div style="display:flex; align-items:flex-end; gap:8px;">
+          <button id="updateRpmLines" class="btn">속도-RPM 곡선 갱신</button>
+        </div>
+      </div>
+      <div id="rpmLines" class="chart" style="height: 360px"></div>
+      <div id="rpmLinesMsg" class="messages"></div>
+      <div class="gear-table-wrapper" style="margin-top:10px;">
+        <div class="gear-table-header">
+          <h3>개도별 최고차속 요약</h3>
+        </div>
+        <div id="rpmTopSpeeds" class="table-like"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <small>
+      가정: 모드에 따라 상/하변속 기준이 다릅니다. RPM 맵 기반은 목표RPM과 히스테리시스를 사용합니다. 가속도 기반은 주어진 중량, 효율, 구배에서 목표 가속도를 만족하도록 기어 경계를 생성합니다.
+      속도 변환식: v[km/h] = (RPM × 2π × r[m]) / (60 × 기어비 × 최종감속비) × 3.6
+    </small>
+  </footer>
+
+  <script src="app.js"></script>
 </body>
 </html>
